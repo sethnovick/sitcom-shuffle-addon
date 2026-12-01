@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎲 TV Show Shuffle</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 0 auto; padding: 48px 16px; color: #222; background: #fafafa; text-align: center; }
+  h1 { font-size: 2em; }
+  p { color: #555; line-height: 1.5; }
+  a.btn { display: inline-block; margin: 12px 6px; padding: 12px 22px; border-radius: 8px; background: #5b5bd6; color: #fff; text-decoration: none; font-size: 1.05em; }
+  a.btn.secondary { background: #eee; color: #333; }
+  code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>🎲 TV Show Shuffle</h1>
+<p>A Stremio add-on that turns your favourite sitcoms into one big shuffled
+playlist. Open it in Nuvio or Stremio, pick an episode, and hit <strong>Next</strong>
+to jump to the next random episode — no autoplay needed.</p>
+<p>Default playlist: 50 random episodes from Seinfeld, The Office, Parks and
+Recreation, Friends, Schitt's Creek, Brooklyn Nine-Nine, Community, The Big
+Bang Theory, Two and a Half Men and Modern Family.</p>
+<p>
+  <a class="btn" id="install" href="#">Install in Stremio</a>
+  <a class="btn secondary" href="/configure">Configure playlists</a>
+</p>
+<p>Installing in <strong>Nuvio</strong>? Copy the manifest URL instead:<br>
+<code id="manifestUrl"></code></p>
+<p style="font-size:.85em">Streams come from your other installed add-ons (e.g. Torrentio). No accounts, no API keys.</p>
+<script>
+fetch('/manifest.json').then(r => r.json()).then(m => {
+  const seg = m.configureUrl.split('/').filter(Boolean).pop();
+  document.getElementById('install').href = 'stremio://' + location.host + '/' + seg + '/manifest.json';
+  document.getElementById('manifestUrl').textContent = location.origin + '/' + seg + '/manifest.json';
+});
+</script>
+</body>
+</html>
