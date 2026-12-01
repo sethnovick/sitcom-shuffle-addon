@@ -45,7 +45,8 @@ episodes** (`episode: 1..N` in playlist order). The next item in the list
 - **Default config** (no config in the URL): one list,
   "🎲 Sitcom Shuffle", 50 random episodes from Seinfeld, The Office,
   Parks and Recreation, Friends, Schitt's Creek, Brooklyn Nine-Nine,
-  Community, The Big Bang Theory, Two and a Half Men, Modern Family.
+  Community, The Big Bang Theory, Two and a Half Men, Modern Family,
+  Arrested Development.
 - **Episode data** comes from Cinemeta
   (`https://v3-cinemeta.strem.io/meta/series/<imdb>.json`) — per-episode
   thumbnails included. **No API keys anywhere.** Season 0 (specials) is
@@ -182,7 +183,7 @@ so Next always goes to the next episode in that session's shuffle.
 
 ## Troubleshooting
 
-- **First load is slow** — the server fetches 10 shows from Cinemeta
+- **First load is slow** — the server fetches 11 shows from Cinemeta
   the first time (then caches them for 6h). Later loads are instant.
 - **Cold start on the free tier** — after idle, the first request wakes
   the instance (a few seconds on Koyeb, ~1 minute on Render). Just

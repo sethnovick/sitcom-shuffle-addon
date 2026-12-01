@@ -35,7 +35,7 @@ const ID_PREFIX = 'skatman_shuffle';
 const CINEMETA = 'https://v3-cinemeta.strem.io';
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h, in-memory
 
-// ---- default config: the original's 10 shows, playlist size 50, random ----
+// ---- default config: 11 shows (the original's 10 plus Arrested Development), playlist size 50, random ----
 const DEFAULT_SHOWS = [
   { i: 'tt0098904', n: 'Seinfeld', ss: 9, e: [0, 5, 12, 23, 23, 22, 23, 22, 22, 22] },
   { i: 'tt0386676', n: 'The Office', ss: 9, e: [0, 6, 22, 23, 14, 26, 26, 25, 24, 23] },
@@ -47,6 +47,7 @@ const DEFAULT_SHOWS = [
   { i: 'tt0898266', n: 'The Big Bang Theory', ss: 12, e: [0, 17, 23, 23, 24, 24, 24, 24, 24, 24, 25, 24, 24] },
   { i: 'tt0369179', n: 'Two and a Half Men', ss: 12, e: [0, 24, 24, 24, 24, 19, 24, 22, 16, 24, 23, 22, 16] },
   { i: 'tt1442437', n: 'Modern Family', ss: 11, e: [0, 24, 24, 24, 24, 24, 24, 22, 22, 22, 22, 18] },
+  { i: 'tt0367279', n: 'Arrested Development', ss: 5, e: [0, 22, 18, 13, 15, 16] },
 ];
 const DEFAULT_CONFIG = { l: [{ n: '🎲 Sitcom Shuffle', p: 50, m: 'random', s: DEFAULT_SHOWS }] };
 
