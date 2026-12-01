@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configure 🎲 TV Show Shuffle</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; color: #222; background: #fafafa; }
+  h1 { font-size: 1.5em; margin-bottom: 4px; }
+  p.hint { color: #666; margin-top: 0; }
+  .list { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin: 16px 0; background: #fff; }
+  .list h2 { margin: 0 0 10px; font-size: 1.1em; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label { font-size: .9em; color: #555; }
+  input[type=text], input[type=number] { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 1em; }
+  input[type=text] { flex: 1; min-width: 180px; }
+  input[type=number] { width: 80px; }
+  button { padding: 8px 14px; border: 0; border-radius: 6px; background: #5b5bd6; color: #fff; font-size: .95em; cursor: pointer; }
+  button.secondary { background: #eee; color: #333; }
+  button.danger { background: #c0392b; }
+  button:disabled { opacity: .5; cursor: default; }
+  .shows { list-style: none; padding: 0; margin: 8px 0; }
+  .shows li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+  .shows img { width: 34px; height: 50px; object-fit: cover; border-radius: 4px; background: #eee; }
+  .shows .nm { flex: 1; }
+  .shows .meta { font-size: .85em; color: #777; }
+  .search-wrap { position: relative; flex: 1; min-width: 220px; }
+  .search-wrap input { width: 100%; box-sizing: border-box; }
+  .results { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #ccc; border-radius: 6px; z-index: 10; max-height: 260px; overflow: auto; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+  .results div { display: flex; gap: 10px; align-items: center; padding: 8px; cursor: pointer; }
+  .results div:hover { background: #f0f0ff; }
+  .results img { width: 30px; height: 44px; object-fit: cover; border-radius: 3px; }
+  .out { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-top: 24px; word-break: break-all; }
+  .out code { display: block; background: #f4f4f4; padding: 10px; border-radius: 6px; margin: 8px 0; font-size: .85em; }
+  .warn { color: #b26a00; }
+  .single { border: 1px dashed #999; border-radius: 10px; padding: 16px; margin: 16px 0; background: #fff; }
+</style>
+</head>
+<body>
+<h1>🎲 Configure TV Show Shuffle</h1>
+<p class="hint">Build your playlists. Add as many shows as you like — there is no 10-show limit. A list with a single show is a shuffle of just that show.</p>
+
+<div id="lists"></div>
+
+<div class="row">
+  <button id="addList">+ Add a playlist</button>
+</div>
+
+<div class="single">
+  <h2 style="margin-top:0">Quick: single-show shuffle</h2>
+  <p class="hint">Pick one show and it becomes its own playlist (e.g. “🎲 Seinfeld Shuffle”).</p>
+  <div class="row">
+    <div class="search-wrap">
+      <input id="singleSearch" type="text" placeholder="Search a show, e.g. Seinfeld…" autocomplete="off">
+      <div class="results" id="singleResults" hidden></div>
+    </div>
+  </div>
+</div>
+
+<div class="row" style="margin-top:20px">
+  <button id="generate">Get install link</button>
+</div>
+<div class="out" id="out" hidden>
+  <div id="warn" class="warn"></div>
+  <p style="margin:4px 0"><strong>Install in Nuvio:</strong> paste this manifest URL into Nuvio → Addons → Add Addon (or open it in Stremio):</p>
+  <code id="manifestUrl"></code>
+  <p style="margin:4px 0"><a id="stremioLink" href="#">Install in Stremio</a> &nbsp;·&nbsp; <button class="secondary" id="copyBtn">Copy manifest URL</button></p>
+</div>
+
+<script>
+// ---- base64url (config lives in the URL path) ----
+function enc(obj) {
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function dec(str) {
+  let s = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return JSON.parse(decodeURIComponent(escape(atob(s))));
+}
+
+let state = { l: [] };
+
+function blankList() {
+  return { n: '🎲 New Playlist', p: 50, m: 'random', s: [] };
+}
+
+async function loadInitial() {
+  const parts = location.pathname.split('/').filter(Boolean);
+  if (parts[0] === 'configure' && parts[1]) {
+    try { state = dec(parts[1]); return; } catch (e) { /* fall through to default */ }
+  }
+  const m = await fetch('/manifest.json').then(r => r.json());
+  const seg = m.configureUrl.split('/').filter(Boolean).pop();
+  state = dec(seg);
+}
+
+function el(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstChild;
+}
+
+function render() {
+  const wrap = document.getElementById('lists');
+  wrap.innerHTML = '';
+  state.l.forEach((list, li) => {
+    const card = el(`<div class="list">
+      <div class="row">
+        <input type="text" class="list-name" value="" placeholder="Playlist name">
+        <label>episodes <input type="number" class="list-size" min="1" max="500" value="50"></label>
+        <button class="danger remove-list">Delete list</button>
+      </div>
+      <ul class="shows"></ul>
+      <div class="row">
+        <div class="search-wrap">
+          <input type="text" class="add-search" placeholder="Add a show — type a name, e.g. The Office…" autocomplete="off">
+          <div class="results" hidden></div>
+        </div>
+      </div>
+      <p class="hint">${list.s.length === 1 ? 'Single-show shuffle — this list plays random episodes from just this one show.' : list.s.length + ' show' + (list.s.length === 1 ? '' : 's') + ' in this list.'}</p>
+    </div>`);
+    card.querySelector('.list-name').value = list.n;
+    card.querySelector('.list-size').value = list.p;
+    card.querySelector('.list-name').addEventListener('input', e => { list.n = e.target.value; });
+    card.querySelector('.list-size').addEventListener('input', e => { list.p = Math.max(1, parseInt(e.target.value, 10) || 50); });
+    card.querySelector('.remove-list').addEventListener('click', () => { state.l.splice(li, 1); render(); });
+
+    const ul = card.querySelector('.shows');
+    list.s.forEach((show, si) => {
+      const li2 = el(`<li>
+        ${show.poster ? `<img src="${show.poster}" alt="">` : '<span style="width:34px"></span>'}
+        <span class="nm">${show.n}<br><span class="meta">${show.i} · ${show.ss} seasons</span></span>
+        <button class="secondary rm-show">Remove</button>
+      </li>`);
+      li2.querySelector('.rm-show').addEventListener('click', () => { list.s.splice(si, 1); render(); });
+      ul.appendChild(li2);
+    });
+
+    attachSearch(card.querySelector('.add-search'), card.querySelector('.results'), async (show) => {
+      list.s.push(show);
+      render();
+    });
+    wrap.appendChild(card);
+  });
+}
+
+let searchTimer = null;
+function attachSearch(input, box, onPick) {
+  input.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    const q = input.value.trim();
+    if (q.length < 2) { box.hidden = true; return; }
+    searchTimer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.json());
+        box.innerHTML = '';
+        (res.results || []).forEach(r => {
+          const d = el(`<div>${r.poster ? `<img src="${r.poster}" alt="">` : ''}<span>${r.name}<br><span style="color:#777;font-size:.85em">${r.id}</span></span></div>`);
+          d.addEventListener('click', async () => {
+            box.hidden = true; input.value = '';
+            const show = await fetch('/api/show/' + r.id).then(x => x.json());
+            if (show.error) { alert('Could not load that show: ' + show.error); return; }
+            onPick(show);
+          });
+          box.appendChild(d);
+        });
+        box.hidden = !(res.results || []).length;
+      } catch (e) { box.hidden = true; }
+    }, 300);
+  });
+  input.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 200));
+}
+
+document.getElementById('addList').addEventListener('click', () => {
+  state.l.push(blankList());
+  render();
+});
+
+attachSearch(
+  document.getElementById('singleSearch'),
+  document.getElementById('singleResults'),
+  async (show) => {
+    state.l.push({ n: `🎲 ${show.n} Shuffle`, p: 50, m: 'random', s: [show] });
+    render();
+    document.getElementById('lists').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+);
+
+document.getElementById('generate').addEventListener('click', () => {
+  const warn = document.getElementById('warn');
+  const kept = state.l.filter(l => l.s && l.s.length > 0);
+  warn.textContent = kept.length < state.l.length
+    ? 'Note: lists with no shows were left out of the link.'
+    : '';
+  if (!kept.length) { alert('Add at least one show to a playlist first.'); return; }
+  const cfg = enc({ l: kept });
+  const url = location.origin + '/' + cfg + '/manifest.json';
+  document.getElementById('manifestUrl').textContent = url;
+  document.getElementById('stremioLink').href = 'stremio://' + location.host + '/' + cfg + '/manifest.json';
+  document.getElementById('out').hidden = false;
+});
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(document.getElementById('manifestUrl').textContent);
+  document.getElementById('copyBtn').textContent = 'Copied!';
+  setTimeout(() => { document.getElementById('copyBtn').textContent = 'Copy manifest URL'; }, 1500);
+});
+
+loadInitial().then(render);
+</script>
+</body>
+</html>
